@@ -1,0 +1,35 @@
+# =====================================================================
+# GLOBAL BASE CONFIGURATION (~/.codex/config.toml)
+# =====================================================================
+model = "gemini-4-hydrogen-withtools"
+model_provider = "genai-mil-stark"
+oss_provider = "local-ollama"
+
+model_context_window = 1048576
+model_auto_compact_token_limit = 900000
+
+sandbox_mode = "workspace-write"
+show_raw_agent_reasoning = true
+
+[shell_environment_policy]
+inherit = "all"
+
+[projects.'C:\workspace\EMRRP_Floodplain']
+trust_level = "trusted"
+
+# =====================================================================
+# MODEL PROVIDERS
+# =====================================================================
+
+[model_providers.genai-mil-stark]
+name = "GenAI.mil Stark (Local Bridge)"
+base_url = "http://localhost:11435/v1"
+env_key = "GENAI_API_KEY_OLD"
+wire_api = "responses"
+requires_openai_auth = false
+
+[model_providers.local-ollama]
+name = "Workstation Ollama Native Engine"
+base_url = "http://localhost:11434/v1"
+wire_api = "responses"
+requires_openai_auth = false

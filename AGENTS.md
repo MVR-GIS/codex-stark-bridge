@@ -21,7 +21,6 @@
 - Exact structural contracts: `dev/schemas/`
 - Cohesive user-visible capabilities: `dev/features/`
 - Resumable unfinished work: `dev/checkpoints/current/`
-- R package API, implementation, documentation, or tests: `DESCRIPTION`, `NAMESPACE`, `R/`, `man/`, `tests/testthat/`, and `dev/workflows/r-package-development.md`
 
 Full session transcripts are not normal context sources. Use maintained durable artifacts and concise checkpoints.
 
