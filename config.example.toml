@@ -1,20 +1,33 @@
 # =====================================================================
-# GLOBAL BASE CONFIGURATION (~/.codex/config.toml)
+# CODEX CLI CONFIGURATION FOR GENAI.MIL (STARK LOOPBACK BRIDGE)
+# Target location: %USERPROFILE%\.codex\config.toml
 # =====================================================================
+
+# Default flagship standard-lane model (switch via: codex --model <model-id>)
 model = "gemini-4-hydrogen-withtools"
 model_provider = "genai-mil-stark"
 oss_provider = "local-ollama"
 
+# Explicit 1M context window & compaction threshold for Gemini 3.8 / Gemini 4
 model_context_window = 1048576
 model_auto_compact_token_limit = 900000
 
-sandbox_mode = "workspace-write"
+# GFE Windows workstations require danger-full-access so PowerShell/Rscript can spawn
+sandbox_mode = "danger-full-access"
+approval_policy = "on-request"
 show_raw_agent_reasoning = true
 
 [shell_environment_policy]
 inherit = "all"
 
-[projects.'C:\workspace\EMRRP_Floodplain']
+[analytics]
+enabled = false
+
+[feedback]
+enabled = false
+
+# Add your local workspace root(s) here so Codex loads repo-level AGENTS.md & .codex/
+[projects.'C:\workspace']
 trust_level = "trusted"
 
 # =====================================================================
@@ -24,7 +37,7 @@ trust_level = "trusted"
 [model_providers.genai-mil-stark]
 name = "GenAI.mil Stark (Local Bridge)"
 base_url = "http://localhost:11435/v1"
-env_key = "GENAI_API_KEY_OLD"
+env_key = "GENAI_API_KEY"
 wire_api = "responses"
 requires_openai_auth = false
 

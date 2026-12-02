@@ -1,54 +1,50 @@
 # codex-stark-bridge
 
-A zero-dependency local loopback protocol bridge that enables **OpenAI Codex CLI** (`v0.173.0+`) to run full multi-turn agentic workflows against **GenAI.mil (STARK)** Gemini models on USACE GFE NIPR workstations.
+A zero-dependency local loopback protocol bridge enabling **OpenAI Codex CLI** (`v0.173.0+`) to run multi-turn agentic workflows against **GenAI.mil (STARK)** Gemini models on USACE GFE NIPR workstations.
 
 ## Problem Statement
 
-1. **Protocol Mismatch:** Modern versions of OpenAI Codex CLI speak exclusively the OpenAI **Responses API** (`POST /v1/responses`), having retired `wire_api = "chat"`.
-2. **STARK Passthrough Constraint:** On `api.genai.mil`, `POST /v1/responses` acts as a transparent passthrough to the upstream backend. While `POST /v1/chat/completions` works reliably for Gemini standard-lane (`-withtools`) models, upstream Gemini endpoints reject raw `/v1/responses` payloads with `HTTP 400 Bad Request`.
-3. **GFE NIPR Constraints:** SaaS Codex accounts are unsupported on GFE NIPR, `npm` TLS validation fails without manual DoD Root CA `.pem` extraction, and Windows Restricted Token sandboxes block `powershell.exe` / `Rscript.exe` child execution.
+1. **Protocol Mismatch:** Modern OpenAI Codex CLI versions require the OpenAI **Responses API** (`POST /v1/responses`) and no longer support legacy chat wires.
+2. **STARK Passthrough Constraint:** On `api.genai.mil`, raw `/v1/responses` payloads are rejected with `HTTP 400 Bad Request`, whereas standard `/v1/chat/completions` endpoints work reliably for Gemini `-withtools` models.
+3. **GFE NIPR Constraints:** SaaS accounts are unsupported, `npm` TLS validations fail without manual DoD Root CA extraction, and Windows sandboxes block child process execution.
 
 ## How It Works
 
-`stark_bridge.py` runs locally on `http://localhost:11435/v1` using only Python's standard library (`http.server`, `urllib.request`, `ssl`, `json`). It translates Codex CLI `/v1/responses` requests (including `instructions`, multi-turn history, JSON Schema `tools`, and `function_call_output`) into standard `/v1/chat/completions` calls against `https://genai.mil`, caches Gemini `extra_content.google.thought_signature` tokens across turns, and streams back compliant Responses SSE events terminating in `response.completed`.
+`stark_bridge.py` operates locally on `http://localhost:11435/v1` via standard Python libraries (`http.server`, `urllib.request`, `ssl`, `json`). It translates Codex CLI `/v1/responses` traffic (including instructions, history, JSON Schema tools, and function outputs) into `/v1/chat/completions` calls against `https://genai.mil`, preserves thought signatures across turns, and streams back compliant SSE events ending in `response.completed`.
 
 ## Quickstart (GFE NIPR)
 
-### 1. Install Codex CLI via PyPI (Bypasses `npm` & `.pem` Bundles)
+### 1. Set Your GenAI.mil API Key
 
-Activate your approved Miniforge / ArcGIS Pro Conda environment (e.g., `arcgispro-py3-clone`) and install the precompiled Windows binary:
-
-```powershell
-pip install openai-codex-cli-bin
-Copy-Item "\(env:CONDA_PREFIX\Lib\site-packages\codex_cli_bin\bin\codex.exe" "\)env:CONDA_PREFIX\Scripts\codex.exe" -Force
-codex --version
-```
-
-### 2. Set Your GenAI.mil API Key
-
-Store your scoped STARK API key in a Windows User Environment Variable (e.g., `GENAI_API_KEY`) and restart your terminal session so it inherits the variable:
+Save your STARK API key to a Windows User Environment Variable (default: `GENAI_API_KEY`) and restart your terminal:
 
 ```powershell
 [bool]\$env:GENAI_API_KEY
 ```
 
-### 3. Configure `~/.codex/config.toml`
+### 2. Clone & Run `install-bridge.ps1`
 
-Copy `config.example.toml` from this repository to `%USERPROFILE%\.codex\config.toml` and verify `env_key` matches your environment variable name:
-
-```powershell
-Copy-Item .\config.example.toml "\$env:USERPROFILE\.codex\config.toml"
-```
-
-### 4. Start the Local Bridge & Run Codex
-
-In a dedicated terminal tab (or via `start-bridge.ps1`), launch the loopback bridge:
+Clone the repository, activate your approved Conda environment (e.g., `arcgispro-py3-clone`), and run the installer:
 
 ```powershell
-python -u .\stark_bridge.py
+git clone https://github.com
+cd codex-stark-bridge
+
+conda activate arcgispro-py3-clone
+.\install-bridge.ps1
 ```
 
-In your project workspace terminal, verify connectivity and launch Codex:
+The script installs/upgrades `openai-codex-cli-bin` via PyPI, copies `codex.exe` to `$env:CONDA_PREFIX\Scripts\`, deploys `stark_bridge.py` to `%USERPROFILE%\.codex\stark_bridge.py`, and initializes `%USERPROFILE%\.codex\config.toml` from `config.example.toml`.
+
+### 3. Start the Local Bridge & Run Codex
+
+In a separate terminal or via `start-bridge.ps1`, launch the loopback proxy:
+
+```powershell
+.\start-bridge.ps1
+```
+
+In your workspace terminal, verify connectivity and execute Codex commands:
 
 ```powershell
 codex exec "Reply with OK and list the top-level files in this workspace."
@@ -57,25 +53,32 @@ codex
 
 ## Supported STARK Models (`Standard Lane`)
 
-Only `-withtools` models run on STARK's **Standard Lane** (retaining system/developer instructions and tool definitions). Assist-lane models without `-withtools` drop system messages and ignore tools.
+Only `-withtools` variants are supported on STARK's Standard Lane:
 
-| Model ID | Tier / Notes |
+| Model ID | Notes |
 | :--- | :--- |
-| `gemini-4-hydrogen-withtools` | Recommended default for multi-hop `AGENTS.md` routing and refactoring |
-| `gemini-4-carbon-withtools` | High-capability Gemini 4 standard-lane alternative |
-| `gemini-4-neon-withtools` | Gemini 4 standard-lane alternative |
-| `gemini-4-argon-withtools` | Balanced Gemini 4 standard-lane model |
-| `gemini-3.8-flash-withtools` | Fast, low-latency model for quick iterations and routing checks |
+| `gemini-4-hydrogen-withtools` | Recommended default for multi-turn routing and refactoring |
+| `gemini-4-carbon-withtools` | High-capability standard-lane alternative |
+| `gemini-4-neon-withtools` | Standard-lane alternative |
+| `gemini-4-argon-withtools` | Balanced standard-lane model |
+| `gemini-3.8-flash-withtools` | Low-latency model for quick iterations |
 | `gemini-3.5-flash-lite-withtools` | Lightweight 1× credit-weight model |
 | `gemini-3.1-flash-lite-withtools` | Lightweight 1× credit-weight model |
 
+Switch models using `--model`:
+
+```powershell
+codex --model gemini-3.8-flash-withtools
+```
+
 ## Troubleshooting
 
-- **`UnboundLocalError` or hung stream on turn 2+:** Ensure `stark_bridge.py` is up to date so `EXTRA_CONTENT_BY_CALL_ID` preserves Gemini `thought_signature` metadata across tool calls.
-- **`Command execution is blocked by security policy`:** Ensure `sandbox_mode = "danger-full-access"` is set in `%USERPROFILE%\.codex\config.toml` so Codex runs commands under your standard user token rather than a Windows Restricted Token.
-- **Rate Limits & Key Expiration:** STARK responses include `X-RateLimit-Remaining-Credits-Day`, `X-RateLimit-Remaining-Tokens-Minute`, `X-Stark-Key-Expiring-Soon`, and `x-request-id` headers for quota tracking and support tickets.
+- **Upgrading:** Run `git pull` and re-run `.\install-bridge.ps1` (retains existing `config.toml`).
+- **Security Policy Blocks:** Verify `sandbox_mode = "danger-full-access"` is configured in `%USERPROFILE%\.codex\config.toml`.
+- **Port Conflicts:** Check active bindings with `Get-NetTCPConnection -LocalPort 11435` before starting the bridge.
+- **Rate Limits & Quotas:** Monitor headers such as `X-RateLimit-Remaining-Credits-Day` and `X-Stark-Key-Expiring-Soon`.
 
 ## Related Documentation
 
-- **Onboarding Guide:** [MVR Geospatial Data Science User Guide](https://github.io) (`ai-local-agentic-dev.qmd` / `ai-genai-mil.qmd`)
+- **Onboarding Guide:** [MVR Geospatial Data Science User Guide](https://github.io)
 - **Repository Context & Routing Evaluation:** [`{reproducibleai}`](https://github.com)
