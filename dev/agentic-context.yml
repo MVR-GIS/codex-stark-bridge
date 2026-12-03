@@ -5,7 +5,6 @@ package_version: "2026.9.4"
 hash_algorithm: md5
 profiles:
   - base
-  - r-package
 seeded_files:
   "AGENTS.md": "ec84d178909c9f3c3efeaf5122d347cd"
   "dev/architecture/README.md": "a7b58345100fda5e40ed2570e66806d4"
@@ -25,4 +24,3 @@ seeded_files:
   "dev/scripts/README.md": "267e1e848ed0a297475b7fe331949262"
   "dev/workflows/complete-development-task.md": "25b17687052bfb256dfb8be430c52bb9"
   "dev/workflows/README.md": "55c594011c7a9165f7d482296500ead8"
-  "dev/workflows/r-package-development.md": "8c827c287598ab79a05c2b651225e3d3"

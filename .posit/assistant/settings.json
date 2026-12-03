@@ -1,0 +1,10 @@
+{
+  "permission": {
+    "positronCommand": {
+      "chatgpt.newCodexPanel": "allow"
+    },
+    "executeCode": {
+      "*": "allow"
+    }
+  }
+}
