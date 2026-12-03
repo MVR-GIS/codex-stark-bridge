@@ -7,7 +7,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 UPSTREAM_URL = "https://" + "api.genai.mil/v1/chat/completions"
-API_KEY_ENV = "GENAI_API_KEY_OLD"
+API_KEY_ENV = "GENAI_API_KEY"
 HOST = "127.0.0.1"
 PORT = 11435
 EXTRA_CONTENT_BY_CALL_ID = {}
