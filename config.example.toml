@@ -1,18 +1,21 @@
 # =====================================================================
-# CODEX CLI CONFIGURATION FOR GENAI.MIL (STARK LOOPBACK BRIDGE)
+# CODEX CONFIGURATION FOR GENAI.MIL (STARK LOOPBACK BRIDGE)
 # Target location: %USERPROFILE%\.codex\config.toml
 # =====================================================================
 
-# Default flagship standard-lane model (switch via: codex --model <model-id>)
+# Default flagship standard-lane model (switch in GUI picker or via: codex --model <model-id>)
 model = "gemini-4-hydrogen-withtools"
 model_provider = "genai-mil-stark"
 oss_provider = "local-ollama"
+
+# Absolute path to the STARK -withtools catalog (populated by install-bridge.ps1)
+model_catalog_json = '__STARK_MODELS_PATH__'
 
 # Explicit 1M context window & compaction threshold for Gemini 3.8 / Gemini 4
 model_context_window = 1048576
 model_auto_compact_token_limit = 900000
 
-# GFE Windows workstations require danger-full-access so PowerShell/Rscript can spawn
+# GFE Windows workstations require danger-full-access so PowerShell/Rscript can spawn without admin Sandbox setup
 sandbox_mode = "danger-full-access"
 approval_policy = "on-request"
 show_raw_agent_reasoning = true

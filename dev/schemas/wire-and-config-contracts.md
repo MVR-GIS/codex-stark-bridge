@@ -10,7 +10,7 @@
 | `input` (string) | `messages[]` (`role: "user"`) | Wrapped in a single user message object. |
 | `input[].type == "message"` | `messages[]` | Map `role: "developer"` -> `"system"`; join `input_text` / `output_text` / `text` content parts with `\n`. |
 | `input[].type` in `("function_call", "custom_tool_call")` | `messages[].tool_calls[]` (`role: "assistant"`) | Coalesce consecutive tool calls onto the preceding assistant message; re-attach cached `extra_content` by `call_id`. |
-| `input[].type` in `("function_call_output", "custom_tool_call_output")` | `messages[]` (`role: "tool"`) | Map `call_id` -> `tool_call_id` and stringify `output` -> `content`. |
+| `input[].type` in `("function_call_output", "custom_tool_call_output")` | `messages[]` (`role: "tool"` or `"user"`) | Map `call_id` -> `tool_call_id` and stringify `output` -> `content` when `call_id` matches an emitted `function_call`; convert orphan context outputs (e.g., Positron extension `ide_context` without `call_id`) into `role: "user"` context messages so STARK does not reject them with HTTP 400. |
 | `tools[].type == "function"` | `tools[].function` | Recursively strip `$schema`, `$id`, `additionalProperties`, and `strict` from `parameters`. |
 | `tools[].type` in `("local_shell", "shell")` | `tools[].function` (`name: "shell"`) | Normalize to `{command: string[], workdir?: string}` schema. |
 | `tools[].type == "custom"` | `tools[].function` | Normalize to `{input: string}` schema preserving `tool.name`. |
@@ -38,6 +38,7 @@ Codex CLI (`v0.173.0+`) requires the following ordered SSE event types before cl
 model = "gemini-4-hydrogen-withtools"
 model_provider = "genai-mil-stark"
 oss_provider = "local-ollama"
+model_catalog_json = '__STARK_MODELS_PATH__' # replaced by install-bridge.ps1 with %USERPROFILE%\.codex\stark_models.json
 
 model_context_window = 1048576
 model_auto_compact_token_limit = 900000

@@ -26,36 +26,17 @@ def test_config_example_toml_schema_and_standard_lane_defaults():
     assert stark["env_key"] == "GENAI_API_KEY"
     assert stark["wire_api"] == "responses"
     assert stark["requires_openai_auth"] is False
+    assert cfg["model_catalog_json"] == "__STARK_MODELS_PATH__"
 
 
 def test_required_model_catalog_fields_contract():
-    """Validates the structural contract documented in dev/schemas/model-catalog-json.md."""
-    sample_catalog = {
-        "models": [
-            {
-                "slug": "gemini-4-hydrogen-withtools",
-                "display_name": "Gemini 4 Hydrogen (STARK)",
-                "description": "Recommended default for multi-turn routing and refactoring",
-                "default_reasoning_level": "medium",
-                "supported_reasoning_levels": [
-                    {"effort": "low", "description": "Fast responses with lighter reasoning"},
-                    {"effort": "medium", "description": "Balances speed and reasoning depth"},
-                ],
-                "shell_type": "shell_command",
-                "apply_patch_tool_type": "freeform",
-                "visibility": "list",
-                "supported_in_api": True,
-                "priority": 0,
-                "support_verbosity": False,
-                "truncation_policy": {"mode": "tokens", "limit": 10000},
-                "supports_parallel_tool_calls": True,
-                "context_window": 1048576,
-                "experimental_supported_tools": [],
-                "input_modalities": ["text", "image"],
-                "base_instructions": "You are Codex, a coding agent running locally against GenAI.mil STARK.",
-            }
-        ]
-    }
+    """Validates stark_models.json against the contract in dev/schemas/model-catalog-json.md."""
+    catalog_path = REPO_ROOT / "stark_models.json"
+    assert catalog_path.exists()
+    catalog = json.loads(catalog_path.read_text(encoding="utf-8"))
+    models = catalog.get("models")
+    assert isinstance(models, list) and len(models) >= 1
+
     required_keys = {
         "slug",
         "display_name",
@@ -70,10 +51,14 @@ def test_required_model_catalog_fields_contract():
         "supports_parallel_tool_calls",
         "experimental_supported_tools",
     }
-    for entry in sample_catalog["models"]:
+    for entry in models:
         assert required_keys.issubset(entry.keys())
         assert "base_instructions" in entry or (
             isinstance(entry.get("model_messages"), dict)
             and "instructions_template" in entry["model_messages"]
         )
         assert entry["slug"].endswith("-withtools")
+        assert entry["context_window"] == 1048576
+        assert entry["visibility"] == "list"
+
+    assert models[0]["slug"] == "gemini-4-hydrogen-withtools"

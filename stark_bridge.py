@@ -35,6 +35,7 @@ def convert_responses_to_chat(payload: dict) -> dict:
     if isinstance(raw_input, str):
         messages.append({"role": "user", "content": raw_input})
     elif isinstance(raw_input, list):
+        seen_call_ids = set()
         for item in raw_input:
             if not isinstance(item, dict):
                 continue
@@ -55,6 +56,7 @@ def convert_responses_to_chat(payload: dict) -> dict:
                 messages.append({"role": role, "content": content})
             elif item_type in ("function_call", "custom_tool_call"):
                 call_id = item.get("call_id") or item.get("id") or f"call_{int(time.time()*1000)}"
+                seen_call_ids.add(call_id)
                 args = item.get("arguments") or item.get("input") or "{}"
                 if not isinstance(args, str):
                     args = json.dumps(args)
@@ -70,7 +72,16 @@ def convert_responses_to_chat(payload: dict) -> dict:
                 else:
                     messages.append({"role": "assistant", "content": None, "tool_calls": [tc]})
             elif item_type in ("function_call_output", "custom_tool_call_output"):
-                messages.append({"role": "tool", "tool_call_id": item.get("call_id", ""), "content": str(item.get("output", ""))})
+                call_id = item.get("call_id") or ""
+                output_text = str(item.get("output", ""))
+                if call_id and call_id in seen_call_ids:
+                    messages.append({"role": "tool", "tool_call_id": call_id, "content": output_text})
+                else:
+                    # Extension-injected context items (e.g., ide_context) arrive as
+                    # function_call_output without a preceding call_id/function_call;
+                    # STARK/Gemini rejects orphan role="tool" messages with HTTP 400.
+                    label = item.get("name") or "context"
+                    messages.append({"role": "user", "content": f"[{label}]\n{output_text}"})
     chat_req = {
         "model": payload.get("model", "gemini-4-hydrogen-withtools"),
         "messages": messages,

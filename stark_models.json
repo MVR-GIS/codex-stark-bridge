@@ -1,0 +1,270 @@
+{
+  "models": [
+    {
+      "slug": "gemini-4-hydrogen-withtools",
+      "display_name": "Gemini 4 Hydrogen (STARK)",
+      "description": "Recommended default for multi-turn routing and refactoring (1x in / 2x out)",
+      "default_reasoning_level": "medium",
+      "supported_reasoning_levels": [
+        {
+          "effort": "low",
+          "description": "Fast responses with lighter reasoning"
+        },
+        {
+          "effort": "medium",
+          "description": "Balances speed and reasoning depth for everyday tasks"
+        },
+        {
+          "effort": "high",
+          "description": "Greater reasoning depth for complex problems"
+        }
+      ],
+      "shell_type": "shell_command",
+      "apply_patch_tool_type": "freeform",
+      "visibility": "list",
+      "supported_in_api": true,
+      "priority": 0,
+      "support_verbosity": false,
+      "truncation_policy": {
+        "mode": "tokens",
+        "limit": 10000
+      },
+      "supports_parallel_tool_calls": true,
+      "context_window": 1048576,
+      "experimental_supported_tools": [],
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "base_instructions": "You are Codex, a coding agent running locally against GenAI.mil STARK. Follow repository AGENTS.md instructions, use tools accurately to inspect and edit files, and report verified evidence concisely."
+    },
+    {
+      "slug": "gemini-4-carbon-withtools",
+      "display_name": "Gemini 4 Carbon (STARK)",
+      "description": "High-capability standard-lane model (1x in / 2x out)",
+      "default_reasoning_level": "medium",
+      "supported_reasoning_levels": [
+        {
+          "effort": "low",
+          "description": "Fast responses with lighter reasoning"
+        },
+        {
+          "effort": "medium",
+          "description": "Balances speed and reasoning depth for everyday tasks"
+        },
+        {
+          "effort": "high",
+          "description": "Greater reasoning depth for complex problems"
+        }
+      ],
+      "shell_type": "shell_command",
+      "apply_patch_tool_type": "freeform",
+      "visibility": "list",
+      "supported_in_api": true,
+      "priority": 1,
+      "support_verbosity": false,
+      "truncation_policy": {
+        "mode": "tokens",
+        "limit": 10000
+      },
+      "supports_parallel_tool_calls": true,
+      "context_window": 1048576,
+      "experimental_supported_tools": [],
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "base_instructions": "You are Codex, a coding agent running locally against GenAI.mil STARK. Follow repository AGENTS.md instructions, use tools accurately to inspect and edit files, and report verified evidence concisely."
+    },
+    {
+      "slug": "gemini-4-neon-withtools",
+      "display_name": "Gemini 4 Neon (STARK)",
+      "description": "Standard-lane alternative (1x in / 2x out)",
+      "default_reasoning_level": "medium",
+      "supported_reasoning_levels": [
+        {
+          "effort": "low",
+          "description": "Fast responses with lighter reasoning"
+        },
+        {
+          "effort": "medium",
+          "description": "Balances speed and reasoning depth for everyday tasks"
+        },
+        {
+          "effort": "high",
+          "description": "Greater reasoning depth for complex problems"
+        }
+      ],
+      "shell_type": "shell_command",
+      "apply_patch_tool_type": "freeform",
+      "visibility": "list",
+      "supported_in_api": true,
+      "priority": 2,
+      "support_verbosity": false,
+      "truncation_policy": {
+        "mode": "tokens",
+        "limit": 10000
+      },
+      "supports_parallel_tool_calls": true,
+      "context_window": 1048576,
+      "experimental_supported_tools": [],
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "base_instructions": "You are Codex, a coding agent running locally against GenAI.mil STARK. Follow repository AGENTS.md instructions, use tools accurately to inspect and edit files, and report verified evidence concisely."
+    },
+    {
+      "slug": "gemini-4-argon-withtools",
+      "display_name": "Gemini 4 Argon (STARK)",
+      "description": "Balanced standard-lane model (1x in / 2x out)",
+      "default_reasoning_level": "medium",
+      "supported_reasoning_levels": [
+        {
+          "effort": "low",
+          "description": "Fast responses with lighter reasoning"
+        },
+        {
+          "effort": "medium",
+          "description": "Balances speed and reasoning depth for everyday tasks"
+        },
+        {
+          "effort": "high",
+          "description": "Greater reasoning depth for complex problems"
+        }
+      ],
+      "shell_type": "shell_command",
+      "apply_patch_tool_type": "freeform",
+      "visibility": "list",
+      "supported_in_api": true,
+      "priority": 3,
+      "support_verbosity": false,
+      "truncation_policy": {
+        "mode": "tokens",
+        "limit": 10000
+      },
+      "supports_parallel_tool_calls": true,
+      "context_window": 1048576,
+      "experimental_supported_tools": [],
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "base_instructions": "You are Codex, a coding agent running locally against GenAI.mil STARK. Follow repository AGENTS.md instructions, use tools accurately to inspect and edit files, and report verified evidence concisely."
+    },
+    {
+      "slug": "gemini-3.8-flash-withtools",
+      "display_name": "Gemini 3.8 Flash (STARK)",
+      "description": "Low-latency model for quick iterations (1x in / 2x out)",
+      "default_reasoning_level": "medium",
+      "supported_reasoning_levels": [
+        {
+          "effort": "low",
+          "description": "Fast responses with lighter reasoning"
+        },
+        {
+          "effort": "medium",
+          "description": "Balances speed and reasoning depth for everyday tasks"
+        },
+        {
+          "effort": "high",
+          "description": "Greater reasoning depth for complex problems"
+        }
+      ],
+      "shell_type": "shell_command",
+      "apply_patch_tool_type": "freeform",
+      "visibility": "list",
+      "supported_in_api": true,
+      "priority": 4,
+      "support_verbosity": false,
+      "truncation_policy": {
+        "mode": "tokens",
+        "limit": 10000
+      },
+      "supports_parallel_tool_calls": true,
+      "context_window": 1048576,
+      "experimental_supported_tools": [],
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "base_instructions": "You are Codex, a coding agent running locally against GenAI.mil STARK. Follow repository AGENTS.md instructions, use tools accurately to inspect and edit files, and report verified evidence concisely."
+    },
+    {
+      "slug": "gemini-3.5-flash-lite-withtools",
+      "display_name": "Gemini 3.5 Flash Lite (STARK)",
+      "description": "Lightweight 1x credit-weight model (1x in / 1x out)",
+      "default_reasoning_level": "medium",
+      "supported_reasoning_levels": [
+        {
+          "effort": "low",
+          "description": "Fast responses with lighter reasoning"
+        },
+        {
+          "effort": "medium",
+          "description": "Balances speed and reasoning depth for everyday tasks"
+        },
+        {
+          "effort": "high",
+          "description": "Greater reasoning depth for complex problems"
+        }
+      ],
+      "shell_type": "shell_command",
+      "apply_patch_tool_type": "freeform",
+      "visibility": "list",
+      "supported_in_api": true,
+      "priority": 5,
+      "support_verbosity": false,
+      "truncation_policy": {
+        "mode": "tokens",
+        "limit": 10000
+      },
+      "supports_parallel_tool_calls": true,
+      "context_window": 1048576,
+      "experimental_supported_tools": [],
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "base_instructions": "You are Codex, a coding agent running locally against GenAI.mil STARK. Follow repository AGENTS.md instructions, use tools accurately to inspect and edit files, and report verified evidence concisely."
+    },
+    {
+      "slug": "gemini-3.1-flash-lite-withtools",
+      "display_name": "Gemini 3.1 Flash Lite (STARK)",
+      "description": "Lightweight 1x credit-weight model (1x in / 1x out)",
+      "default_reasoning_level": "medium",
+      "supported_reasoning_levels": [
+        {
+          "effort": "low",
+          "description": "Fast responses with lighter reasoning"
+        },
+        {
+          "effort": "medium",
+          "description": "Balances speed and reasoning depth for everyday tasks"
+        },
+        {
+          "effort": "high",
+          "description": "Greater reasoning depth for complex problems"
+        }
+      ],
+      "shell_type": "shell_command",
+      "apply_patch_tool_type": "freeform",
+      "visibility": "list",
+      "supported_in_api": true,
+      "priority": 6,
+      "support_verbosity": false,
+      "truncation_policy": {
+        "mode": "tokens",
+        "limit": 10000
+      },
+      "supports_parallel_tool_calls": true,
+      "context_window": 1048576,
+      "experimental_supported_tools": [],
+      "input_modalities": [
+        "text",
+        "image"
+      ],
+      "base_instructions": "You are Codex, a coding agent running locally against GenAI.mil STARK. Follow repository AGENTS.md instructions, use tools accurately to inspect and edit files, and report verified evidence concisely."
+    }
+  ]
+}

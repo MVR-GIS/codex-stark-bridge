@@ -172,6 +172,35 @@ def test_convert_responses_to_chat_maps_tools_roles_and_thought_signatures():
     assert "additionalProperties" not in chat_req["tools"][0]["function"]["parameters"]
 
 
+def test_convert_responses_to_chat_maps_orphan_ide_context_to_user_message():
+    payload = {
+        "model": "gemini-4-hydrogen-withtools",
+        "instructions": "You are Codex.",
+        "input": [
+            {
+                "type": "function_call_output",
+                "id": "fco_1",
+                "name": "ide_context",
+                "namespace": "agent",
+                "output": "# Context from my IDE setup:\n\n## Active file: stark_bridge.py\n",
+            },
+            {
+                "type": "message",
+                "role": "user",
+                "content": [{"type": "input_text", "text": "Summarize this workspace."}],
+            },
+        ],
+    }
+
+    chat_req = stark_bridge.convert_responses_to_chat(payload)
+    msgs = chat_req["messages"]
+    assert msgs[0] == {"role": "system", "content": "You are Codex."}
+    assert msgs[1]["role"] == "user"
+    assert "Active file: stark_bridge.py" in msgs[1]["content"]
+    assert all(m.get("role") != "tool" for m in msgs)
+    assert msgs[2] == {"role": "user", "content": "Summarize this workspace."}
+
+
 def test_build_response_object_caches_thought_signature_and_builds_output():
     stark_bridge.EXTRA_CONTENT_BY_CALL_ID.clear()
     chat_resp = {

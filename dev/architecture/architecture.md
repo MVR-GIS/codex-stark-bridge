@@ -2,23 +2,21 @@
 
 ## System Overview
 
-`codex-stark-bridge` decouples OpenAI Codex CLI's wire protocol (`POST /v1/responses`) from the upstream inference protocol supported by GenAI.mil STARK's Gemini backends (`POST /v1/chat/completions`).
+`codex-stark-bridge` decouples OpenAI Codex's wire protocol (`POST /v1/responses`, used by both the Positron `openai.chatgpt` `app-server` extension and Codex CLI) from the upstream inference protocol supported by GenAI.mil STARK's Gemini backends (`POST /v1/chat/completions`).
 
 ```text
-+-----------------------+       HTTP/SSE (/v1/responses)       +------------------------+
-
-|   OpenAI Codex CLI    | -----------------------------------> |    stark_bridge.py     |
-|  (codex.exe v0.173+)  | <----------------------------------- | (localhost:11435/v1)   |
-+-----------------------+   response.created / delta / done /  +------------------------+
-                                  response.completed                        |
-                                                                            | HTTPS (/v1/chat/completions)
-                                                                            | Windows Schannel TLS
-                                                                            v
-                                                               +------------------------+
-
-                                                               |   api.genai.mil/v1     |
-                                                               |  (STARK Gemini Proxy)  |
-                                                               +------------------------+
++-----------------------------------+  HTTP/SSE (/v1/responses)  +------------------------+
+| Positron Codex GUI (openai.chatgpt)| ------------------------> |    stark_bridge.py     |
+|   or Codex CLI (codex.exe v0.173+) | <------------------------ | (localhost:11435/v1)   |
++-----------------------------------+  response.created/.../     +------------------------+
+                                         response.completed                   |
+                                                                              | HTTPS (/v1/chat/completions)
+                                                                              | Windows Schannel TLS
+                                                                              v
+                                                                 +------------------------+
+                                                                 |   api.genai.mil/v1     |
+                                                                 |  (STARK Gemini Proxy)  |
+                                                                 +------------------------+
 ```
 
 ## Key Design Decisions

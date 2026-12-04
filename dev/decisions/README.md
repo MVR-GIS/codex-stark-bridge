@@ -14,5 +14,5 @@ Use architectural decision records for consequential choices that should remain 
 - [ADR-0004](ADR-0004-restrict-profiles-to-stark-standard-lane-models.md): Restrict Codex profiles to STARK standard-lane models (`accepted`)
 - [ADR-0005](ADR-0005-sanitize-tool-schemas-and-cache-thought-signatures.md): Sanitize tool schemas and cache thought signatures (`accepted`)
 - [ADR-0006](ADR-0006-gfe-windows-sandbox-and-user-config-toml.md): Use `danger-full-access` sandbox mode and user-level `config.toml` (`accepted`)
-- [ADR-0007](ADR-0007-positron-codex-gui-extension-and-model-catalog.md): Support Positron Codex GUI extension via P3M Schannel VSIX install and custom `model_catalog_json` (`proposed`)
+- [ADR-0007](ADR-0007-positron-codex-gui-extension-and-model-catalog.md): Support Positron Codex GUI extension via P3M Schannel VSIX install and custom `model_catalog_json` (`accepted`)
 

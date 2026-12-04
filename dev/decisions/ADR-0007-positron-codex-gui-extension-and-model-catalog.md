@@ -1,39 +1,37 @@
 # ADR-0007: Support Positron Codex GUI Extension (`openai.chatgpt`) via P3M Schannel VSIX Install and Custom `model_catalog_json`
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-03
 
 ## Context
 
-Users prefer Positron's integrated Codex GUI (`openai.chatgpt`) over running the terminal CLI. Extending `codex-stark-bridge` to support the GUI extension on USACE GFE NIPR workstations surfaced four concrete technical findings from live testing against Positron `2026.11.1` (Code OSS `1.138.0`), `openai.chatgpt` `26.51120.50957`, and `stark_bridge.py`:
+Users expect a clean IDE GUI rather than a terminal CLI. Extending `codex-stark-bridge` to support the official **Codex – OpenAI's coding agent** extension (`openai.chatgpt`) in Positron on USACE GFE NIPR workstations surfaced five concrete technical requirements verified during live testing on Positron `2026.11.1` (Code OSS `1.138.0`), `openai.chatgpt` `26.51120.50957`, and `stark_bridge.py`:
 
 1. **Extension Installation TLS & Network Blockers:**
    - `positron --install-extension openai.chatgpt` fails inside Node.js with `self signed certificate in certificate chain` under DoD TLS inspection.
-   - Direct `open-vsx.org` REST calls from PowerShell/Windows are blocked by CBII (`Website Blocked by CBII`).
-   - Positron's default gallery (`https://p3m.dev/openvsx/latest/vscode/...`) is accessible and serves the extension assets (redirecting to `rspm-sync.rstudio.com`), and `.NET System.Net.WebClient` (Windows Schannel) downloads both `openai.codex-audio` (`26.1123.101703`, `universal`) and `openai.chatgpt` (`26.51120.50957`, `win32-x64`) cleanly without extracting DoD Root CA `.pem` bundles.
-   - Positron CLI installs local `.vsix` files cleanly via `positron --install-extension <path-to-vsix>`.
+   - Direct `open-vsx.org` REST calls and PowerShell `Invoke-RestMethod` calls to `p3m.dev` can be blocked by CBII / return HTTP 403, whereas Python's `urllib.request` with `ssl.create_default_context()` (Windows OS cert store) resolves `https://p3m.dev/openvsx/latest/vscode/gallery/extensionquery` and the 307 redirect to `https://rspm-sync.rstudio.com/openvsx/v1/vsix/...`, and `.NET System.Net.WebClient` (Windows Schannel) downloads the `.vsix` files cleanly without extracting DoD Root CA `.pem` bundles.
+   - Positron CLI installs local `.vsix` files cleanly via `positron.cmd --install-extension <path-to-vsix>`.
 2. **Authentication & `app-server` Compatibility:**
    - `openai.chatgpt` spawns its bundled `codex.exe` (`0.171.0-alpha.13.2`) in `app-server` JSON-RPC mode.
    - With `model_provider = "genai-mil-stark"` and `requires_openai_auth = false` in `%USERPROFILE%\.codex\config.toml`, `account/read` returns `requiresOpenaiAuth: false` and `account: null`, bypassing OpenAI SaaS login.
-   - Direct `app-server` `thread/start` and `turn/start` (including `commandExecution` tool calls) succeeded end-to-end through `stark_bridge.py`.
-3. **Why the Interactive GUI Returned `403 Forbidden` (`Your team does not have access to this model`):**
-   - `state_5.sqlite` and `Codex.log` show that an interactive thread opened in the Positron GUI sent `model = "gpt-6.2-sol"` (the default from `codex.exe`'s built-in catalog returned by `model/list`), even though `config.toml` specifies `model = "gemini-4-hydrogen-withtools"`.
-   - STARK rejects `gpt-6.2-sol` with `HTTP 403 Forbidden: Your team does not have access to this model`.
-   - `codex.exe` supports `model_catalog_json = "<absolute-path>"` in `config.toml` (tested with `app-server` `model/list`). Supplying a STARK-only `model_catalog_json` replaces the built-in OpenAI model list with accessible `-withtools` Gemini models (`gemini-4-hydrogen-withtools`, etc.) and populates the GUI model picker. Note that `codex.exe` requires an absolute path (neither `~` nor `%USERPROFILE%` is expanded).
-4. **Telemetry & Background Endpoints Blocked on NIPR:**
-   - The extension webview logs `403`/fetch errors to `ab.chatgpt.com`, `chatgpt.com/ces/...`, and `/wham/usage`, plus `git ls-remote https://github.com/openai/plugins.git/` TLS warnings on startup; these are non-fatal for local `app-server` turns if the model is valid.
+3. **Custom Model Catalog (`model_catalog_json`):**
+   - Without `model_catalog_json`, `codex app-server`'s `model/list` returns OpenAI's built-in catalog (`gpt-6.2-sol`), causing the GUI composer to override `config.toml`'s `model` and trigger `HTTP 403 Forbidden: Your team does not have access to this model` on STARK.
+   - Deploying `stark_models.json` to `%USERPROFILE%\.codex\stark_models.json` and setting `model_catalog_json` (absolute path) in `config.toml` exposes only the 7 accessible STARK `-withtools` Gemini models in the Positron Codex model picker.
+4. **IDE Context (`ide_context`) Orphan Tool Outputs:**
+   - The extension injects `ide_context` as `type: "function_call_output"` without a `call_id` or preceding `function_call`. `stark_bridge.py` converts orphan `function_call_output` / `custom_tool_call_output` items into `role: "user"` context messages so STARK does not reject them with `HTTP 400 bad_request`.
+5. **Non-Admin GFE Windows Sandbox:**
+   - Setting `sandbox_mode = "danger-full-access"` in `config.toml` (and choosing **Full access** in the extension) avoids the extension's Windows Sandbox elevation prompt for non-admin GFE users, consistent with [ADR-0006](ADR-0006-gfe-windows-sandbox-and-user-config-toml.md).
 
 ## Decision
 
-Proposed architecture for GUI support:
-
-1. **Extension Installation via P3M + Windows Schannel:** Download the `openai.codex-audio` (`universal`) and `openai.chatgpt` (`win32-x64`) `.vsix` packages from `https://p3m.dev/openvsx/latest/vscode/...` using `.NET WebClient` (Windows Schannel, no PEM bundles) and install them locally with `positron.cmd --install-extension`.
-2. **STARK Model Catalog (`model_catalog_json`):** Deploy a repository-maintained STARK `model_catalog.json` (listing only verified `-withtools` models from `GET /v1/models` with required Codex catalog schema fields) to `%USERPROFILE%\.codex\stark_models.json` and reference its resolved absolute path in `%USERPROFILE%\.codex\config.toml`.
-3. **Preserve CLI Compatibility:** Keep `openai-codex-cli-bin` / `codex` CLI working alongside the GUI extension, and evaluate whether `stark_bridge.py` also needs to remap/guard unknown OpenAI default model slugs or handle `sandbox_policy` differences from the extension (`workspace-write` vs `danger-full-access`).
+1. **Automated GUI Extension Installation:** Update `install-bridge.ps1` (backed by `resolve_extension_vsix.py`) to resolve `openai.codex-audio` (`universal`) and `openai.chatgpt` (`win32-x64`) from P3M via Python `ssl.create_default_context()`, download the `.vsix` packages via `.NET WebClient` (Windows Schannel, zero `.pem` bundles), and install them into Positron via `positron.cmd --install-extension`.
+2. **Bundled STARK Model Catalog:** Maintain `stark_models.json` in the repository, deploy it to `%USERPROFILE%\.codex\stark_models.json`, and populate `model_catalog_json` in `%USERPROFILE%\.codex\config.toml` from `config.example.toml`.
+3. **Orphan `ide_context` Normalization:** Maintain orphan `function_call_output` / `custom_tool_call_output` -> `role: "user"` translation in `stark_bridge.py`.
+4. **CLI Coexistence:** Keep `openai-codex-cli-bin` installation enabled by default in `install-bridge.ps1` (with `-SkipCli`) so headless `codex exec` / `{reproducibleai}` evaluations continue working alongside the GUI.
 
 ## Consequences
 
-- **Easier:** Users get a native Positron sidebar/panel GUI without Node.js PEM workarounds or ChatGPT SaaS login.
-- **Harder:** `install-bridge.ps1` must manage VSIX downloads from P3M and write an absolute `model_catalog_json` path into `config.toml`; `model_catalog.json` schema fields (`support_verbosity`, `truncation_policy`, `base_instructions` or `model_messages`, etc.) must stay compatible with the bundled `codex.exe` version.
-- **Required:** Interactive testing in the Positron Codex sidebar after configuring `model_catalog_json` (and checking `sandbox_mode` / `approval_policy` behavior in the GUI) before accepting this ADR and updating onboarding procedures.
+- **Easier:** Teammates run `.\install-bridge.ps1 -StartBridge`, open the Codex sidebar in Positron, and immediately use Gemini 4 Hydrogen in a clean GUI without terminal commands, ChatGPT login, admin elevation, or `.pem` bundles.
+- **Harder:** `install-bridge.ps1` depends on P3M Open VSX availability and `stark_models.json` schema compatibility with the bundled `codex.exe` version.
+- **Required:** Users on existing installs must ensure `model_catalog_json` is set to the absolute `%USERPROFILE%\.codex\stark_models.json` path and `sandbox_mode = "danger-full-access"` is active in `~/.codex/config.toml` (or pass `-ForceConfig`).
 - **Intentionally Unsupported:** Direct `positron --install-extension openai.chatgpt` over Node.js without Schannel VSIX download, and DoD Root CA `.pem` bundle extraction.

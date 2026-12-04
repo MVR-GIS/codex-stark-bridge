@@ -117,38 +117,9 @@ def test_bundled_codex_app_server_model_catalog_json_override(tmp_path):
     if not codex_exe:
         pytest.skip("Bundled codex.exe from openai.chatgpt extension not found")
 
+    repo_catalog = Path(__file__).resolve().parent.parent / "stark_models.json"
     catalog_file = tmp_path / "stark_models.json"
-    catalog_file.write_text(
-        json.dumps(
-            {
-                "models": [
-                    {
-                        "slug": "gemini-4-hydrogen-withtools",
-                        "display_name": "Gemini 4 Hydrogen (STARK)",
-                        "description": "STARK default",
-                        "default_reasoning_level": "medium",
-                        "supported_reasoning_levels": [
-                            {"effort": "low", "description": "Low"},
-                            {"effort": "medium", "description": "Medium"},
-                        ],
-                        "shell_type": "shell_command",
-                        "apply_patch_tool_type": "freeform",
-                        "visibility": "list",
-                        "supported_in_api": True,
-                        "priority": 0,
-                        "support_verbosity": False,
-                        "truncation_policy": {"mode": "tokens", "limit": 10000},
-                        "supports_parallel_tool_calls": True,
-                        "context_window": 1048576,
-                        "experimental_supported_tools": [],
-                        "input_modalities": ["text", "image"],
-                        "base_instructions": "You are Codex running locally against STARK.",
-                    }
-                ]
-            }
-        ),
-        encoding="utf-8",
-    )
+    catalog_file.write_text(repo_catalog.read_text(encoding="utf-8"), encoding="utf-8")
 
     responses, stderr = _run_app_server(
         codex_exe,
@@ -173,36 +144,66 @@ def test_bundled_codex_app_server_model_catalog_json_override(tmp_path):
     )
     assert 2 in responses, f"model/list failed; stderr={stderr}"
     models = responses[2]["result"]["data"]
-    assert [m["model"] for m in models] == ["gemini-4-hydrogen-withtools"]
+    assert [m["model"] for m in models] == [
+        "gemini-4-hydrogen-withtools",
+        "gemini-4-carbon-withtools",
+        "gemini-4-neon-withtools",
+        "gemini-4-argon-withtools",
+        "gemini-3.8-flash-withtools",
+        "gemini-3.5-flash-lite-withtools",
+        "gemini-3.1-flash-lite-withtools",
+    ]
     assert models[0]["isDefault"] is True
+
+
+@pytest.mark.integration
+def test_user_codex_config_wires_stark_model_catalog():
+    codex_exe = _find_bundled_codex_exe()
+    if not codex_exe:
+        pytest.skip("Bundled codex.exe from openai.chatgpt extension not found")
+
+    user_cfg = Path.home() / ".codex/config.toml"
+    user_catalog = Path.home() / ".codex/stark_models.json"
+    if not user_cfg.exists() or not user_catalog.exists():
+        pytest.skip("User ~/.codex/config.toml or ~/.codex/stark_models.json not deployed")
+
+    responses, stderr = _run_app_server(
+        codex_exe,
+        [
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "initialize",
+                "params": {
+                    "clientInfo": {"name": "pytest-user-cfg", "version": "0.1.0"},
+                    "capabilities": {"experimentalApi": True},
+                },
+            },
+            {"jsonrpc": "2.0", "id": 2, "method": "config/read", "params": {}},
+            {
+                "jsonrpc": "2.0",
+                "id": 3,
+                "method": "model/list",
+                "params": {"modelProvider": "genai-mil-stark", "includeHidden": True},
+            },
+        ],
+    )
+    assert 2 in responses and 3 in responses, f"stderr={stderr}"
+    assert responses[2]["result"]["config"].get("model_catalog_json") == str(user_catalog)
+    models = [m["model"] for m in responses[3]["result"]["data"]]
+    assert models[0] == "gemini-4-hydrogen-withtools"
+    assert len(models) == 7
 
 
 @pytest.mark.integration
 @pytest.mark.network
 def test_p3m_gallery_serves_openai_chatgpt_win32_vsix_via_schannel():
-    ctx = ssl.create_default_context()
-    req = urllib.request.Request(
-        "https://p3m.dev/openvsx/latest/vscode/gallery/extensionquery",
-        data=json.dumps(
-            {
-                "filters": [{"criteria": [{"filterType": 7, "value": "openai.chatgpt"}]}],
-                "flags": 0x1 | 0x2 | 0x4 | 0x10,
-            }
-        ).encode("utf-8"),
-        headers={
-            "Content-Type": "application/json",
-            "Accept": "application/json;api-version=3.0-preview.1",
-            "User-Agent": "Positron/2026.11.1",
-        },
-        method="POST",
-    )
-    with urllib.request.urlopen(req, context=ctx, timeout=20) as r:
-        assert r.status == 200
-        data = json.loads(r.read().decode("utf-8"))
+    import resolve_extension_vsix
 
-    versions = data["results"][0]["extensions"][0]["versions"]
-    win_versions = [v for v in versions if v.get("targetPlatform") == "win32-x64"]
-    assert win_versions, "No win32-x64 build found for openai.chatgpt on P3M"
+    chatgpt_ver, chatgpt_url = resolve_extension_vsix.resolve_vsix_url("openai.chatgpt", "win32-x64")
+    audio_ver, audio_url = resolve_extension_vsix.resolve_vsix_url("openai.codex-audio", "universal")
+    assert chatgpt_ver and chatgpt_url.endswith(".vsix")
+    assert audio_ver and audio_url.endswith(".vsix")
 
 
 @pytest.mark.integration

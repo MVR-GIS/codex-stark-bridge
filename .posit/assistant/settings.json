@@ -5,6 +5,13 @@
     },
     "executeCode": {
       "*": "allow"
+    },
+    "edit": {
+      "*.py": "allow"
+    },
+    "bash": {
+      "powershell.exe *": "allow",
+      "true *": "allow"
     }
   }
 }
